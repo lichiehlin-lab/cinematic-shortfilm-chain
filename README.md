@@ -59,8 +59,21 @@ cinematic-shortfilm-chain/
 
 ## 完整工作流程與規則（同步自 `SKILL.md`）
 
-將 N 段 × 10 秒影片，以「上一段最後一格 = 下一段第一格」的方式串成連續故事。
-3 段＝30 秒、6 段＝60 秒、9 段＝90 秒（實際長度依剪輯而定）。
+支援兩種製作模式：
+- **模式 A（推薦｜`fal-ai` MCP 自動化）**：直接呼叫 **Muse Video 2** 一次生成 **30 秒（720p 含原生同步音訊）** 電影短片；若需 60／90 秒以上，直接以 `meta/muse-video-2/continue-video` 延續並以 FFmpeg 串接。
+- **模式 B（通用｜每段 10 秒手動尾幀接續）**：將 N 段 × 10 秒影片，以「上一段最後一格 = 下一段第一格」的方式串成連續故事（3 段＝30 秒、6 段＝60 秒、9 段＝90 秒）。
+
+### 模式 A：透過 `fal-ai` MCP 一次產生 30 秒影片（Muse Video 2）
+
+| 端點 ID | 適用情境 | 關鍵參數 |
+|---|---|---|
+| `meta/muse-video-2/image-to-video` | 有首張劇照 → 一次生 30 秒（最推） | `prompt`, `image_url`, `duration: 30`, `aspect_ratio`, `resolution: "720p"` |
+| `meta/muse-video-2/reference-to-video` | 有固定角色／場景／聲音參考圖 → 一次生 30 秒 | `prompt`（用 `@Image1`, `@Audio1` 引用）, `reference_image_urls`, `reference_audio_urls`, `duration: 30` |
+| `meta/muse-video-2/text-to-video` | 純文字 → 一次直出 30 秒 | `prompt`, `duration: 30`, `aspect_ratio`, `resolution: "720p"` |
+| `meta/muse-video-2/continue-video` | 延長成 60／90 秒+（免手動抽尾幀） | `video_url`, `prompt`, `reference_image_urls`, `duration: 10..30` |
+| `meta/muse-video-2/video-to-video` | 畫面修改、換風格或局部修正 | `video_url`, `prompt`, `reference_image_urls` |
+
+執行流程：規劃 30 秒三幕分鏡與單一時間軸提示詞 →（選配）生成首圖並以 `upload_file` 上傳 → 呼叫 `estimate_cost` 向使用者確認費用 → 呼叫 `run_model` 一次生成 30 秒影片。
 
 ### 開始前：收集參數
 
